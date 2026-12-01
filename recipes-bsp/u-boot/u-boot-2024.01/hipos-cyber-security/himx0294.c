@@ -468,6 +468,7 @@ int board_init(void)
 	return 0;
 }
 
+#if defined(CONFIG_BOARD_IS_HIMX_DVMON)
 static int has_i2c_device(int bus, int addr)
 {
 	struct udevice *idev, *ibus;
@@ -485,20 +486,26 @@ static int has_i2c_device(int bus, int addr)
 	}
 	return 0;
 }
+#endif
 
-static int cached_hab_state = -1;
+enum HAB_STATE {
+	HAB_UNKNOWN,
+	HAB_OPEN,
+	HAB_SECURE,
+};
 
-int get_hab_state(void)
+enum SRK_TYPE {
+	SRK_UNKNOWN,
+	SRK_EMPTY,
+	SRK_SNAKEOIL,
+	SRK_DEPLOY,
+};
+
+static enum HAB_STATE cached_hab_state = HAB_UNKNOWN;
+static enum SRK_TYPE cached_srk_type = SRK_UNKNOWN;
+
+static enum HAB_STATE get_hab_state(void)
 {
-	/*
-		checks if this device is allowed to run insecure code paths
-		that skip security measures or can boot unsigned binaries
-		Returns:
-		- 0 only if all criteria match the open/unsecure state
-		- 1 only if all criteria match the closed/secure state
-		- -1 in all other cases
-	*/
-
 	int secure_boot_enabled = 0;
 	enum hab_config config = 0;
 	enum hab_state state = 0;
@@ -511,15 +518,51 @@ int get_hab_state(void)
 		&& hab_return == HAB_SUCCESS
 		&& config == HAB_CFG_OPEN
 		&& state == HAB_STATE_NONSECURE) {
-		return 0;
+		return HAB_OPEN;
 	} else if (secure_boot_enabled
 		&& hab_return == HAB_SUCCESS
 		&& config == HAB_CFG_CLOSED
 		&& state == HAB_STATE_TRUSTED) {
-		return 1;
+		return HAB_SECURE;
 	}
 
-	return -1;
+	return HAB_UNKNOWN;
+}
+
+#define SRK_FUSE_BANK   3
+#define SRK_FUSE_WORDS  8
+
+static const u32 SNAKEOIL_SRK[SRK_FUSE_WORDS] = {
+	0xCEE801AC, 0x5C1BF8E6, 0xBD5F7D51, 0xDB7126B8,
+	0x3243E236, 0xBC05E734, 0x1D503105, 0x73D31C9F
+};
+
+static const enum SRK_TYPE get_srk_type(void)
+{
+	int srk_zero = 0, srk_snakeoil = 0, i;
+	u32 fuse_val;
+
+	for (i = 0; i < SRK_FUSE_WORDS; i++) {
+		if (fuse_read(SRK_FUSE_BANK, i, &fuse_val)) {
+			log_warning("get_srk_type: SRK fuse_read bank=%d word=%d failed\n", SRK_FUSE_BANK, i);
+			return SRK_UNKNOWN;
+		}
+		if (fuse_val == 0x00000000) {
+			srk_zero++;
+		} else if (fuse_val == SNAKEOIL_SRK[i]) {
+			srk_snakeoil++;
+		}
+	}
+	if (srk_zero == SRK_FUSE_WORDS) {
+		return SRK_EMPTY;
+	} else if (srk_snakeoil == SRK_FUSE_WORDS) {
+		return SRK_SNAKEOIL;
+	}
+	/*
+	 * All-zeros and all-snakeoil are the only two "known" patterns.
+	 * Everything else is a production SRK.
+	 */
+	return SRK_DEPLOY;
 }
 
 void board_generate_fit_conf(void)
@@ -575,7 +618,7 @@ void board_generate_bootcmd(void)
 	}
 
 	snprintf(bootcmd, sizeof(bootcmd), "run setup_part_%c; run do_fitboot; reset;", firmware);
-	if (upgrade_available && cached_hab_state == 0) {
+	if (upgrade_available && cached_hab_state == HAB_OPEN) {
 		/* on insecure boards, we allow legacy_boot on update */
 		snprintf(altbootcmd, sizeof(altbootcmd), "run setup_part_%c; run do_fitboot; run do_legacyboot; reset;", altfirmware);
 	} else {
@@ -616,6 +659,7 @@ int board_late_init(void)
 #endif
 
 	cached_hab_state = get_hab_state();
+	cached_srk_type = get_srk_type();
 
 	board_generate_fit_conf();
 
@@ -624,54 +668,23 @@ int board_late_init(void)
 	return 0;
 }
 
-#define SRK_FUSE_BANK   3
-#define SRK_FUSE_WORDS  8
-
-static const u32 SNAKEOIL_SRK[SRK_FUSE_WORDS] = {
-	0xCEE801AC, 0x5C1BF8E6, 0xBD5F7D51, 0xDB7126B8,
-	0x3243E236, 0xBC05E734, 0x1D503105, 0x73D31C9F
-};
-
-static const char *get_srk_type(void)
-{
-	int srk_zero = 0, srk_snakeoil = 0, i;
-	u32 fuse_val;
-
-	for (i = 0; i < SRK_FUSE_WORDS; i++) {
-		if (fuse_read(SRK_FUSE_BANK, i, &fuse_val)) {
-			log_warning("get_srk_type: SRK fuse_read bank=%d word=%d failed\n", SRK_FUSE_BANK, i);
-			return "unknown";
-		}
-		if (fuse_val == 0x00000000) {
-			srk_zero++;
-		} else if (fuse_val == SNAKEOIL_SRK[i]) {
-			srk_snakeoil++;
-		}
-	}
-	if (srk_zero == SRK_FUSE_WORDS) {
-		return "empty";
-	} else if (srk_snakeoil == SRK_FUSE_WORDS) {
-		return "snakeoil";
-	}
-	/*
-	 * All-zeros and all-snakeoil are the only two "known" patterns.
-	 * Everything else is a production SRK.
-	 */
-	return "deploy";
-}
-
 int ft_board_setup(void *blob, struct bd_info *bd)
 {
 	int off, ret;
 	const char *state, *srk;
 
 	switch (cached_hab_state) {
-		case 0: state = "insecure"; break;
-		case 1: state = "secure"; break;
+		case HAB_OPEN: state = "insecure"; break;
+		case HAB_SECURE: state = "secure"; break;
 		default: state = "unknown"; break;
 	}
 
-	srk = get_srk_type();
+	switch (cached_srk_type) {
+		case SRK_EMPTY: srk = "empty"; break;
+		case SRK_SNAKEOIL: srk = "snakeoil"; break;
+		case SRK_DEPLOY: srk = "deploy"; break;
+		default: srk = "unknown"; break;
+	}
 
 	off = fdt_path_offset(blob, "/chosen");
 	if (off < 0) {
