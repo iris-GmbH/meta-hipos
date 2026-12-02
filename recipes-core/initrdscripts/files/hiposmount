@@ -37,7 +37,7 @@ hiposmount_enabled() {
 
 hiposmount_run() {
     firmwareslot="b"
-    # TODO - firmware slot information passing from U-Boot to Kernel
+
     if [ "${bootparam_firmwareslot}" = "a" ]
     then
         firmwareslot="a"
