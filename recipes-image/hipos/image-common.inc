@@ -65,6 +65,7 @@ IMAGE_INSTALL:append:himx0294 = "   \
   hip-machinfo              \
   hipos-network-setup       \
   hipos-net-check           \
+  hipos-post-update         \
   u-boot-env                \
 "
 
