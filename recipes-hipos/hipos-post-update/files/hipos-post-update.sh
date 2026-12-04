@@ -188,7 +188,16 @@ then
 	reset_uboot_envs
 fi
 
+# no more errexit - update is final
+set +e
+
 if is_alt_fw_update_required
 then
-	do_alt_fw_update
+	# call with errexit subshell - fail early
+	( set -e; do_alt_fw_update; )
+	# explicitly read exit code, chaining with || will break errexit
+	[ "$?" -ne 0 ] && log "Failed to sync alternative firmware slot"
 fi
+
+# exit with SUCCESS, so FailureAction=reboot does not trigger
+exit 0
