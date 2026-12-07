@@ -28,7 +28,7 @@ if [ "$SUB_TYPE" != "dvmon" ] && [ "$SUB_TYPE" != "ipcam" ] && [ "$SUB_TYPE" != 
 fi
 
 # got last shutdown time
-last=$(cat /lib/systemd/systemd-timesyncd 2> /dev/null)
+last=$(cat /var/lib/hydra/last-known-time 2> /dev/null)
 date_now=$(date --iso-8601=seconds)
 
 # $date_rtc and $last may be empty or invalid here
