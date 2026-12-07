@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # Copyright (C) 2015-2023 DResearch Fahrzeugelektronik GmbH
-#
+# Copyright (C) 2026 iris-GmbH infrared & intelligent sensors
 
 log() {
 	logger -t set-time.sh $1
@@ -28,7 +28,7 @@ if [ "$SUB_TYPE" != "dvmon" ] && [ "$SUB_TYPE" != "ipcam" ] && [ "$SUB_TYPE" != 
 fi
 
 # got last shutdown time
-last=$(cat /lib/systemd/systemd-timesyncd 2> /dev/null)
+last=$(cat /var/lib/hydra/last-known-time 2> /dev/null)
 date_now=$(date --iso-8601=seconds)
 
 # $date_rtc and $last may be empty or invalid here
