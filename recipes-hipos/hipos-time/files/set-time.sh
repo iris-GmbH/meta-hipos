@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # Copyright (C) 2015-2023 DResearch Fahrzeugelektronik GmbH
-#
+# Copyright (C) 2026 iris-GmbH infrared & intelligent sensors
 
 log() {
 	logger -t set-time.sh $1
