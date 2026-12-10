@@ -589,7 +589,7 @@ void board_generate_bootcmd(void)
 	char firmware;
 	char altfirmware;
 	char bootcmd[64];
-	char altbootcmd[64];
+	char altbootcmd[128];
 	int upgrade_available = env_get_ulong("upgrade_available", 10, 0);
 	int ustate = env_get_ulong("ustate", 10, 0);
 
@@ -620,7 +620,9 @@ void board_generate_bootcmd(void)
 	snprintf(bootcmd, sizeof(bootcmd), "run setup_part_%c; run do_fitboot; reset;", firmware);
 	if (upgrade_available && cached_hab_state == HAB_OPEN) {
 		/* on insecure boards, we allow legacy_boot on update */
-		snprintf(altbootcmd, sizeof(altbootcmd), "run setup_part_%c; run do_fitboot; run do_legacyboot; reset;", altfirmware);
+		snprintf(altbootcmd, sizeof(altbootcmd),
+			"run setup_part_%c; run do_fitboot; setenv bootroot /dev/mmcblk" HIMX_DEFAULT_LINUX_DEV "p2; run do_legacyboot; reset;",
+			altfirmware);
 	} else {
 		snprintf(altbootcmd, sizeof(altbootcmd), "run setup_part_%c; run do_fitboot; reset;", altfirmware);
 	}

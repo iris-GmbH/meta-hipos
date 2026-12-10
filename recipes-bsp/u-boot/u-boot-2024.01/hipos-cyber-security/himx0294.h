@@ -124,8 +124,8 @@
 	"fdt_file=" CONFIG_DEFAULT_FDT_FILE "\0" \
 	HIMX_DEFAULT_FDT_HIGH \
 	"${kernel_addr} ${ramdisk_addr} ${fdt_addr}\0" \
-	"do_fitboot=run load_fitimage; run setbootargs; bootm ${fit_addr}#${fit_conf}\0" \
-	"do_legacyboot=run load_kernel; run load_fdt; run setbootargs; " \
+	"do_fitboot=run load_fitimage && run setbootargs && bootm ${fit_addr}#${fit_conf}\0" \
+	"do_legacyboot=run load_kernel && run load_fdt && run setbootargs && " \
 		"bootm ${kernel_addr} - ${fdt_addr}\0" \
 	"load_fdt=ext4load ${boottype} ${bootdev}:${bootpart} ${fdt_addr} ${fdt_file}\0" \
 	"load_kernel=ext4load ${boottype} ${bootdev}:${bootpart} ${kernel_addr} ${kernel_file}\0" \

@@ -1,34 +1,56 @@
-From fa57d40220ca746d697c6df6807fa8eaa57378db Mon Sep 17 00:00:00 2001
-From: kas User <kas@example.com>
+From 3e4ae6491f653c04ff94c4ef94a00527572d05ef Mon Sep 17 00:00:00 2001
+From: Erik Schumacher <erik.schumacher@iris-sensing.com>
 Date: Fri, 9 Jan 2026 14:12:37 +0100
 Subject: [PATCH] bootm: Authenticate image with IMX HAB
 
 Upstream-Status: Inappropriate [product specific]
 ---
- boot/bootm.c | 10 ++++++++++
- 1 file changed, 10 insertions(+)
+ boot/bootm.c | 32 ++++++++++++++++++++++++++++++++
+ 1 file changed, 32 insertions(+)
 
 diff --git a/boot/bootm.c b/boot/bootm.c
-index cb61485c226..053cc671713 100644
+index cb61485c226..83c44d2cb69 100644
 --- a/boot/bootm.c
 +++ b/boot/bootm.c
-@@ -778,6 +778,16 @@ int do_bootm_states(struct cmd_tbl *cmdtp, int flag, int argc,
+@@ -776,6 +776,38 @@ int do_bootm_states(struct cmd_tbl *cmdtp, int flag, int argc,
+ 	ulong iflag = 0;
+ 	int ret = 0, need_boot_fn;
  
- 	images->state |= states;
- 
-+	if (IS_ENABLED(CONFIG_IMX_HAB) && states & BOOTM_STATE_START) {
-+		/* validate artifact before processing it further */
++#if IS_ENABLED(CONFIG_IMX_HAB)
++	if (states & BOOTM_STATE_START) {
 +		ulong img_addr = bootm_data_addr(argc, argv);
-+		if (authenticate_image(img_addr, fit_get_size((void *)img_addr))) {
-+			printf("Image authentication FAILED\n");
++		const void *img = (const void *)img_addr;
++
++		switch (genimg_get_format(img)) {
++		case IMAGE_FORMAT_LEGACY:
++			if (imx_hab_is_enabled()) {
++				puts("HAB: No legacy images on locked devices!\n");
++				return 1;
++			}
++
++			puts("HAB: Secure boot disabled; "
++			     "legacy image permitted\n");
++			break;
++
++		case IMAGE_FORMAT_FIT:
++			if (authenticate_image(img_addr, fit_get_size(img))) {
++				puts("HAB: fitImage authentication FAILED\n");
++				return 1;
++			}
++
++			puts("HAB: fitImage authentication success\n");
++			break;
++
++		default:
++			puts("HAB: Unsupported image format\n");
 +			return 1;
-+		} else {
-+			printf("Image authentication OK\n");
 +		}
 +	}
++#endif
++
+ 	images->state |= states;
+ 
  	/*
- 	 * Work through the states and see how far we get. We stop on
- 	 * any error.
 -- 
-2.53.0
+2.56.1
 
