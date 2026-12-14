@@ -514,13 +514,15 @@ static enum HAB_STATE get_hab_state(void)
 	secure_boot_enabled = imx_hab_is_enabled();
 	hab_return = hab_rvt_report_status(&config, &state);
 
+	/* validate HAB Audit Events - allow warnings */
+	if (hab_return != HAB_SUCCESS && hab_return != HAB_WARNING)
+		return HAB_UNKNOWN;
+
 	if (!secure_boot_enabled
-		&& hab_return == HAB_SUCCESS
 		&& config == HAB_CFG_OPEN
 		&& state == HAB_STATE_NONSECURE) {
 		return HAB_OPEN;
 	} else if (secure_boot_enabled
-		&& hab_return == HAB_SUCCESS
 		&& config == HAB_CFG_CLOSED
 		&& state == HAB_STATE_TRUSTED) {
 		return HAB_SECURE;
