@@ -17,6 +17,7 @@ SRC_URI:append:himx8 = " \
 	file://0001-st7735r-Add-LianXun-TFT-module-HYP-33833.patch \
 	file://0001-fsl_sai_Keep-SAI-MCLK-active-after-stream-stop.patch \
 	file://0001-brcmfmac-Load-blob-file-HYP-31820.patch \
+	file://CVE-2026-98432.patch \
 "
 
 
