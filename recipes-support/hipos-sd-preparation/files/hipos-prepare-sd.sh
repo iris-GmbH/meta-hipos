@@ -49,10 +49,10 @@ fi
 a_fitimage="${artifacts}/fitImage.signed"
 a_fitimage_provisioning="${artifacts}/fitImage.provisioning.signed"
 
-a_rootfs_gz="${artifacts}/rootfs.ext4.verity.gz"
-a_rootfs_hashdevice="${artifacts}/rootfs.ext4.hashdevice"
-a_rootfs_roothash="${artifacts}/rootfs.ext4.roothash"
-a_rootfs_roothash_signature="${artifacts}/rootfs.ext4.roothash.signature"
+a_rootfs="${artifacts}/rootfs.squashfs-zst.verity"
+a_rootfs_hashdevice="${artifacts}/rootfs.squashfs-zst.hashdevice"
+a_rootfs_roothash="${artifacts}/rootfs.squashfs-zst.roothash"
+a_rootfs_roothash_signature="${artifacts}/rootfs.squashfs-zst.roothash.signature"
 
 vglabel="hydralvm_provisioning"
 vglabel_system="hydralvm"
@@ -130,7 +130,7 @@ cp "${a_fitimage}" "${tmp_mnt}/fitImage.signed.deploy"
 umount "${tmp_mnt}"
 
 # Create logical volumes
-rootfs_bytes=$(tail -c 4 "${a_rootfs_gz}" | od -An -tu4 | xargs)
+rootfs_bytes=$(stat -c %s -- "${a_rootfs}")
 # no need for alignment as verity images are always a multiple of 512 in size
 lvcreate -y -n "rootfs_a" -L "${rootfs_bytes}B" "${vglabel}"
 lvcreate -y -n "rootfs_b" -L "${rootfs_bytes}B" "${vglabel}"
@@ -158,7 +158,8 @@ copy_verity_artifacts "${tmp_mnt}" "rootfs_a"
 umount "${tmp_mnt}"
 
 # write un-encrypted rootfs_a
-zcat "${a_rootfs_gz}" > "/dev/${vglabel}/pvsn_rootfs"
+dd if="${a_rootfs_gz}" of="/dev/${vglabel}/pvsn_rootfs"
+sync
 
 # prepare ext4 volumes
 mkfs.ext4 -qF "/dev/${vglabel}/pvsn_userdata"

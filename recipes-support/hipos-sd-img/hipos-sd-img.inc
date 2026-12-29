@@ -53,10 +53,10 @@ PART4_OFFSET_MB = "396"
 FITIMAGE_PROVISIONING_FILE = "fitImage-hipos-fitimage-${MACHINE}-provisioning-${MACHINE}.signed"
 FITIMAGE_FILE = "fitImage-hipos-fitimage-${MACHINE}-${MACHINE}.signed"
 
-ROOTFS_VERITY_GZ = "${IMAGENAME}-${MACHINE}.rootfs.ext4.verity.gz"
-ROOTFS_VERITY_HASHDEVICE = "${IMAGENAME}-${MACHINE}.rootfs.ext4.hashdevice"
-ROOTFS_VERTIY_ROOTHASH = "${IMAGENAME}-${MACHINE}.rootfs.ext4.roothash"
-ROOTFS_VERITY_ROOTHASH_SIGNATURE = "${IMAGENAME}-${MACHINE}.rootfs.ext4.roothash.signature"
+ROOTFS_VERITY = "${IMAGENAME}-${MACHINE}.rootfs.squashfs-zst.verity"
+ROOTFS_VERITY_HASHDEVICE = "${IMAGENAME}-${MACHINE}.rootfs.squashfs-zst.hashdevice"
+ROOTFS_VERTIY_ROOTHASH = "${IMAGENAME}-${MACHINE}.rootfs.squashfs-zst.roothash"
+ROOTFS_VERITY_ROOTHASH_SIGNATURE = "${IMAGENAME}-${MACHINE}.rootfs.squashfs-zst.roothash.signature"
 
 DISK_IMG_FILE_TEMPLATE = "${PN}-XXXXX.img"
 
@@ -99,14 +99,14 @@ python do_compile() {
         os.makedirs(artifact_dir)
         shutil.copyfile(os.path.join(image_dir, d.getVar("FITIMAGE_FILE")),
             os.path.join(artifact_dir, "fitImage.signed"))
-        shutil.copyfile(os.path.join(image_dir, d.getVar("ROOTFS_VERITY_GZ")),
-            os.path.join(artifact_dir, "rootfs.ext4.verity.gz"))
+        shutil.copyfile(os.path.join(image_dir, d.getVar("ROOTFS_VERITY")),
+            os.path.join(artifact_dir, "rootfs.squashfs-zst.verity"))
         shutil.copyfile(os.path.join(image_dir, d.getVar("ROOTFS_VERITY_HASHDEVICE")),
-            os.path.join(artifact_dir, "rootfs.ext4.hashdevice"))
+            os.path.join(artifact_dir, "rootfs.squashfs-zst.hashdevice"))
         shutil.copyfile(os.path.join(image_dir, d.getVar("ROOTFS_VERTIY_ROOTHASH")),
-            os.path.join(artifact_dir, "rootfs.ext4.roothash"))
+            os.path.join(artifact_dir, "rootfs.squashfs-zst.roothash"))
         shutil.copyfile(os.path.join(image_dir, d.getVar("ROOTFS_VERITY_ROOTHASH_SIGNATURE")),
-            os.path.join(artifact_dir, "rootfs.ext4.roothash.signature"))
+            os.path.join(artifact_dir, "rootfs.squashfs-zst.roothash.signature"))
 
     def get_artifact_size(artifact_dir):
         artifacts = [os.path.join(artifact_dir, f) for f in os.listdir(artifact_dir)]

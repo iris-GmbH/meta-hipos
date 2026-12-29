@@ -5,10 +5,10 @@
 # SPDX-License-Identifier: MIT
 
 _FILE_FITIMAGE="fitImage.signed"
-_FILE_ROOTFS_GZ="rootfs.ext4.verity.gz"
-_FILE_ROOTFS_HASHDEVICE="rootfs.ext4.hashdevice"
-_FILE_ROOTFS_ROOTHASH="rootfs.ext4.roothash"
-_FILE_ROOTFS_ROOTHASH_SIGNATURE="rootfs.ext4.roothash.signature"
+_FILE_ROOTFS="rootfs.squashfs-zst.verity"
+_FILE_ROOTFS_HASHDEVICE="rootfs.squashfs-zst.hashdevice"
+_FILE_ROOTFS_ROOTHASH="rootfs.squashfs-zst.roothash"
+_FILE_ROOTFS_ROOTHASH_SIGNATURE="rootfs.squashfs-zst.roothash.signature"
 
 _LVM_LABEL="hydralvm"
 
@@ -65,7 +65,7 @@ prepare_sdcard() {
     pvcreate -ff -y "${LVMDEV}"
     vgcreate --devices "${LVMDEV}" "${_LVM_LABEL}" "${LVMDEV}"
 
-    rootfs_bytes=$(tail -c 4 "/tmp/provisioning/${_FILE_ROOTFS_GZ}" | od -An -tu4 | xargs)
+    rootfs_bytes=$(stat -c %s -- "/tmp/provisioning/${_FILE_ROOTFS}")
     # no need for alignment as verity images are always a multiple of 512 in size
     lvcreate -y --devices "${LVMDEV}" -n "rootfs_a" -L "${rootfs_bytes}B" "${_LVM_LABEL}"
     lvcreate -y --devices "${LVMDEV}" -n "rootfs_b" -L "${rootfs_bytes}B" "${_LVM_LABEL}"
@@ -94,7 +94,7 @@ prepare_sdcard() {
     umount "${_MNT_KEYSTORE}"
 
     # write un-encrypted rootfs_a
-    zcat "/tmp/provisioning/${_FILE_ROOTFS_GZ}" > "/dev/mapper/${_LVM_LABEL}-pvsn_rootfs"
+    dd if="/tmp/provisioning/${_FILE_ROOTFS}" of="/dev/mapper/${_LVM_LABEL}-pvsn_rootfs"
     sync
 
     # prepare ext4 volumes

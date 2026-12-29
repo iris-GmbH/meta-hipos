@@ -33,10 +33,10 @@ do_install[noexec] = "1"
 FITIMAGE_PROVISIONING_FILE = "fitImage-hipos-fitimage-${MACHINE}-provisioning-${MACHINE}.signed"
 FITIMAGE_FILE = "fitImage-hipos-fitimage-${MACHINE}-${MACHINE}.signed"
 
-ROOTFS_VERITY_GZ = "${IMAGENAME}-${MACHINE}.rootfs.ext4.verity.gz"
-ROOTFS_VERITY_HASHDEVICE = "${IMAGENAME}-${MACHINE}.rootfs.ext4.hashdevice"
-ROOTFS_VERTIY_ROOTHASH = "${IMAGENAME}-${MACHINE}.rootfs.ext4.roothash"
-ROOTFS_VERITY_ROOTHASH_SIGNATURE = "${IMAGENAME}-${MACHINE}.rootfs.ext4.roothash.signature"
+ROOTFS_VERITY = "${IMAGENAME}-${MACHINE}.rootfs.squashfs-zst.verity"
+ROOTFS_VERITY_HASHDEVICE = "${IMAGENAME}-${MACHINE}.rootfs.squashfs-zst.hashdevice"
+ROOTFS_VERTIY_ROOTHASH = "${IMAGENAME}-${MACHINE}.rootfs.squashfs-zst.roothash"
+ROOTFS_VERITY_ROOTHASH_SIGNATURE = "${IMAGENAME}-${MACHINE}.rootfs.squashfs-zst.roothash.signature"
 
 BUNDLE_NAME ?= "${IMAGENAME}-sd-preparation"
 
@@ -49,14 +49,14 @@ do_deploy() {
     install -d "${artifact_dir}"
     install -d "${DEPLOYDIR}"
 
-    install -m 0644 "${DEPLOY_DIR_IMAGE}/${ROOTFS_VERITY_GZ}" \
-        "${artifact_dir}/rootfs.ext4.verity.gz"
+    install -m 0644 "${DEPLOY_DIR_IMAGE}/${ROOTFS_VERITY}" \
+        "${artifact_dir}/rootfs.squashfs-zst.verity"
     install -m 0644 "${DEPLOY_DIR_IMAGE}/${ROOTFS_VERITY_HASHDEVICE}" \
-        "${artifact_dir}/rootfs.ext4.hashdevice"
+        "${artifact_dir}/rootfs.squashfs-zst.hashdevice"
     install -m 0644 "${DEPLOY_DIR_IMAGE}/${ROOTFS_VERTIY_ROOTHASH}" \
-        "${artifact_dir}/rootfs.ext4.roothash"
+        "${artifact_dir}/rootfs.squashfs-zst.roothash"
     install -m 0644 "${DEPLOY_DIR_IMAGE}/${ROOTFS_VERITY_ROOTHASH_SIGNATURE}" \
-        "${artifact_dir}/rootfs.ext4.roothash.signature"
+        "${artifact_dir}/rootfs.squashfs-zst.roothash.signature"
 
     install -m 0644 "${DEPLOY_DIR_IMAGE}/${FITIMAGE_PROVISIONING_FILE}" \
         "${artifact_dir}/fitImage.provisioning.signed"
