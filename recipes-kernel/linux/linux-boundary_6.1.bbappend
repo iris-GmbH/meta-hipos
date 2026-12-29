@@ -65,6 +65,9 @@ SRC_URI:append:himx0294 = " \
         file://CVE-2026-98432.patch \
 "
 
+# Add support for squashfs rootfs
+SRC_URI:append:himx0294 = " file://squashfs-zstd.cfg"
+
 #	file://rafi-touchscreen-support.patch 
 #	file://rafi-touchscreen-event-report.patch 
 
