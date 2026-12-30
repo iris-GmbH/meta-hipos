@@ -58,7 +58,17 @@ hiposmount_run() {
 
     # mount keystore volume
     mkdir -p "$_MNT_KEYSTORE"
-    mount -t ext4 -o ro "$_LVM_KEYSTORE" "$_MNT_KEYSTORE" || exit 1
+    mount -t ext4 -o rw "$_LVM_KEYSTORE" "$_MNT_KEYSTORE" || exit 1
+
+    LOG="${_MNT_KEYSTORE}/initramfs-debug.log"
+
+    exec >> "$LOG" 2>&1
+
+    echo "===== Boot attempt ====="
+    uname -a
+    cat /proc/cmdline
+    cat /proc/filesystems
+    sync
 
     # validate roothash signature against public signing key
     if ! /usr/bin/openssl dgst -sha256 -verify "${_ROOTHASH_PUBKEY}" -signature "${root_hash_signature}" "${root_hash_file}"
@@ -76,11 +86,51 @@ hiposmount_run() {
     dmsetup -v create "$label_decrypt_rootfs" --table "0 $(blockdev --getsz $lvm_rootfs) crypt capi:tk(cbc(aes))-eboiv :64:logon:dmcrypt: 0 $lvm_rootfs 0 1 sector_size:4096"
     veritysetup open --root-hash-file="$root_hash_file" "/dev/mapper/$label_decrypt_rootfs" "$label_verity_rootfs" "$hash_device"
 
+    DEV="/dev/mapper/$label_verity_rootfs"
+
+    echo "Device mapper status:"
+    dmsetup ls --tree
+    dmsetup status "$label_verity_rootfs"
+
+    echo "Testing verified read:"
+    dd if="$DEV" of=/dev/null bs=4096 count=1
+
+    echo "Filesystem magic:"
+    od -An -tx1 -j 1024 -N 4 "$DEV"
+
+    echo "Attempting EROFS mount:"
+    sync
+
+    (
+        sleep 10
+
+        echo "===== Delayed diagnostics ====="
+        ps
+
+        # Dump blocked kernel tasks, if SysRq is available
+        if [ -w /proc/sysrq-trigger ]; then
+            echo w > /proc/sysrq-trigger
+        fi
+
+        dmesg | tail -n 200
+        sync
+    ) &
+
+    debug_pid=$!
+
     # mount dm-verity mapper as rootfs
-    if ! mount -t ext4 -o ro "/dev/mapper/$label_verity_rootfs" "$ROOTFS_DIR"
+    if mount -t erofs -o ro "/dev/mapper/$label_verity_rootfs" "$ROOTFS_DIR"
     then
+        echo "EROFS mount successful"
+    else
+        echo "EROFS mount failed: $?"
+        dmesg | tail -n 100
         fail "Mounting root filesystem failed"
     fi
+
+    kill "$debug_pid" 2>/dev/null || true
+
+    ls -l "$ROOTFS_DIR/sbin/init"
 
     # decrypt and mount userdata, datastore and provisioning volumes
     dmsetup -v create "$label_decrypt_userdata" \

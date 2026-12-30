@@ -5,10 +5,10 @@
 # SPDX-License-Identifier: MIT
 
 _FILE_FITIMAGE="fitImage.signed"
-_FILE_ROOTFS="rootfs.squashfs-zst.verity"
-_FILE_ROOTFS_HASHDEVICE="rootfs.squashfs-zst.hashdevice"
-_FILE_ROOTFS_ROOTHASH="rootfs.squashfs-zst.roothash"
-_FILE_ROOTFS_ROOTHASH_SIGNATURE="rootfs.squashfs-zst.roothash.signature"
+_FILE_ROOTFS="rootfs.erofs-lz4hc.verity"
+_FILE_ROOTFS_HASHDEVICE="rootfs.erofs-lz4hc.hashdevice"
+_FILE_ROOTFS_ROOTHASH="rootfs.erofs-lz4hc.roothash"
+_FILE_ROOTFS_ROOTHASH_SIGNATURE="rootfs.erofs-lz4hc.roothash.signature"
 
 _LVM_LABEL="hydralvm"
 
@@ -127,7 +127,7 @@ verify_mount_rootfs() {
     fi
 
     veritysetup open --root-hash-file="${verity_roothash}" "${volume}" "${verity_label}" "${verity_hashdevice}"
-    mount -t ext4 -o ro "${verity_dev}" "${target}"
+    mount -o ro "${verity_dev}" "${target}"
 }
 
 hiposprovisioning_enabled() {

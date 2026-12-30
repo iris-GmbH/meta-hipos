@@ -49,10 +49,10 @@ fi
 a_fitimage="${artifacts}/fitImage.signed"
 a_fitimage_provisioning="${artifacts}/fitImage.provisioning.signed"
 
-a_rootfs="${artifacts}/rootfs.squashfs-zst.verity"
-a_rootfs_hashdevice="${artifacts}/rootfs.squashfs-zst.hashdevice"
-a_rootfs_roothash="${artifacts}/rootfs.squashfs-zst.roothash"
-a_rootfs_roothash_signature="${artifacts}/rootfs.squashfs-zst.roothash.signature"
+a_rootfs="${artifacts}/rootfs.erofs-lz4hc.verity"
+a_rootfs_hashdevice="${artifacts}/rootfs.erofs-lz4hc.hashdevice"
+a_rootfs_roothash="${artifacts}/rootfs.erofs-lz4hc.roothash"
+a_rootfs_roothash_signature="${artifacts}/rootfs.erofs-lz4hc.roothash.signature"
 
 vglabel="hydralvm_provisioning"
 vglabel_system="hydralvm"

@@ -665,6 +665,20 @@ int board_late_init(void)
 	cached_hab_state = get_hab_state();
 	cached_srk_type = get_srk_type();
 
+	printf("Detected HAB_STATE = ");
+	switch (cached_hab_state) {
+		case HAB_OPEN: printf("HAB_OPEN\n"); break;
+		case HAB_SECURE: printf("HAB_SECURE\n"); break;
+		default: printf("unknown\n"); break;
+	}
+	printf("Detected SRK_TYPE = ");
+	switch (cached_srk_type) {
+		case SRK_EMPTY: printf("SRK_EMPTY\n"); break;
+		case SRK_SNAKEOIL: printf("SRK_SNAKEOIL\n"); break;
+		case SRK_DEPLOY: printf("SRK_DEPLOY\n"); break;
+		default: printf("unknown\n"); break;
+	}
+
 	board_generate_fit_conf();
 
 	board_generate_bootcmd();
